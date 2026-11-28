@@ -1,0 +1,31 @@
+name: iOS 12 test build
+on:
+  push:
+    branches: [ci/ios12-build]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install ldid
+        run: brew install --force-bottle ldid
+      - name: Host tests
+        run: swift test -j 2
+      - name: Build iOS 12-14 payload
+        run: bash scripts/build-device-ios12.sh
+      - name: Pack, keeping file modes
+        run: tar -czf device-ios12.tar.gz -C out device-ios12
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: device-ios12
+          path: device-ios12.tar.gz
+          retention-days: 7
